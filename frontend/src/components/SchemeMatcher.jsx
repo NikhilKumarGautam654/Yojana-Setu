@@ -23,8 +23,8 @@ import SchemeResultsView from './SchemeResultsView';
 // Import icons from lucide-react library
 import { Target, Sparkles, Loader2, AlertCircle } from 'lucide-react';
 
-// Export default functional component receiving optional profileData prop from digital locker
-export default function SchemeMatcher({ profileData }) {
+// Export default functional component receiving optional profileData and userId props
+export default function SchemeMatcher({ profileData, userId }) {
   // State storing the current view screen ('stepper' for questionnaire, 'results' for recommendation dashboard)
   const [viewState, setViewState] = useState('stepper');
   
@@ -58,6 +58,7 @@ export default function SchemeMatcher({ profileData }) {
     try {
       // Build normalized payload matching backend API requirements
       const payload = {
+        userId: userId || undefined,
         // Beneficiary full name
         name: formData.name || 'Applicant',
         // Beneficiary age
@@ -70,7 +71,6 @@ export default function SchemeMatcher({ profileData }) {
         annual_family_income: parseFloat(formData.annual_family_income) || 250000,
         // State of residence
         state: formData.state || 'Madhya Pradesh',
-        // District of residence
         district: formData.district || 'Indore',
         // Latitude & Longitude if geolocated
         latitude: formData.latitude || null,
@@ -93,6 +93,8 @@ export default function SchemeMatcher({ profileData }) {
         method: 'POST',
         // Specify JSON content type header
         headers: { 'Content-Type': 'application/json' },
+        // Send cookies with request
+        credentials: 'include',
         // Serialize JavaScript payload into JSON string
         body: JSON.stringify(payload),
       });

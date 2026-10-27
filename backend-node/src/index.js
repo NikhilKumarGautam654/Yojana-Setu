@@ -15,12 +15,22 @@ const express = require('express');
 // Import CORS (Cross-Origin Resource Sharing) middleware to allow frontend requests
 const cors = require('cors');
 
+// Import session and MongoDB session store
+const session       = require('express-session');
+const { MongoStore } = require('connect-mongo');
+
+// Import configured Passport instance
+const passport = require('./services/passport');
+
 // Import MongoDB database connection and models
 const { connectMongoDB, isMongoDBConnected } = require('./db/mongodb');
 const Scheme = require('./models/Scheme');
 
 // Import the database seeding function that inserts all 16 statutory schemes into MongoDB
 const { seed } = require('./db/seed');
+
+// Import authentication routes (register / login / logout / me)
+const authRouter = require('./routes/auth');
 
 // Import the schemes route handler module
 const schemesRouter = require('./routes/schemes');
@@ -80,6 +90,34 @@ app.use(cors({
 app.use(express.json());
 
 // ==============================================================================
+// Session Configuration (express-session + connect-mongo for persistence)
+// Sessions survive server restarts; cookie named 'ys_session'
+// ==============================================================================
+app.use(session({
+  name:   'ys_session',
+  secret: process.env.SESSION_SECRET || 'yojana_setu_super_secret_2026',
+  resave: false,
+  saveUninitialized: false,
+  store: MongoStore.create({
+    mongoUrl:   process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/yojana_setu',
+    dbName:     'yojana_setu',
+    collectionName: 'sessions',
+    ttl:        14 * 24 * 60 * 60, // 14 days
+    autoRemove: 'native',
+  }),
+  cookie: {
+    httpOnly: true,
+    secure:   process.env.NODE_ENV === 'production',
+    maxAge:   14 * 24 * 60 * 60 * 1000, // 14 days in ms
+    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+  },
+}));
+
+// Initialize Passport and restore authentication state from session
+app.use(passport.initialize());
+app.use(passport.session());
+
+// ==============================================================================
 // HTTP Request Logger Middleware
 // ==============================================================================
 app.use((req, res, next) => {
@@ -104,12 +142,13 @@ app.get('/', (req, res) => {
     database: 'mongodb',
     ai_provider: 'google-gemini',
     endpoints: {
-      health: '/health',
-      schemes: '/api/schemes',
+      health:    '/health',
+      auth:      '/api/auth (register / login / logout / me)',
+      schemes:   '/api/schemes',
       analytics: '/api/schemes/analytics',
-      matching: '/api/match',
-      profile: '/api/profile',
-      explain: '/api/explain',
+      matching:  '/api/match',
+      profile:   '/api/profile',
+      explain:   '/api/explain',
     }
   });
 });
@@ -129,6 +168,9 @@ app.get('/health', (req, res) => {
 // ==============================================================================
 // API Route Registration
 // ==============================================================================
+// Mount authentication routes under /api/auth (register / login / logout / me)
+app.use('/api/auth', authRouter);
+
 // Mount statutory schemes router under /api/schemes (CRUD & analytics)
 app.use('/api/schemes', schemesRouter);
 

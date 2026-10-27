@@ -43,9 +43,12 @@ import SiteFooter  from './components/SiteFooter';
 import SchemeMatcher       from './components/SchemeMatcher';
 import UserProfileManager  from './components/UserProfileManager';
 import AnalyticsDashboard  from './components/AnalyticsDashboard';
+import AuthModal           from './components/AuthModal';
 
 // Icons
 import { X, BarChart3, Sparkles } from 'lucide-react';
+
+const API = 'http://localhost:8000';
 
 export default function App() {
   // ---------------------------------------------------------------------------
@@ -75,6 +78,18 @@ export default function App() {
   const [analytics, setAnalytics] = useState(null);
 
   // ---------------------------------------------------------------------------
+  // Auth State — currently logged-in user (null = guest / not logged in)
+  // Set by checking /api/auth/me on mount and on login/register success.
+  // ---------------------------------------------------------------------------
+  const [authUser, setAuthUser]   = useState(null);   // { email, displayName, userId, role }
+  const [authChecked, setAuthChecked] = useState(false); // true after first /me check
+
+  // ---------------------------------------------------------------------------
+  // Auth Modal State — show the Login/Register popup
+  // ---------------------------------------------------------------------------
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+
+  // ---------------------------------------------------------------------------
   // Profile Modal State
   // Controls visibility of the UserProfileManager slide-in panel
   // ---------------------------------------------------------------------------
@@ -93,11 +108,70 @@ export default function App() {
   const schemeFinderRef = useRef(null);
 
   // ---------------------------------------------------------------------------
-  // Lifecycle: Fetch analytics on initial page load
+  // Lifecycle: Check existing session on mount
+  // If the user previously logged in, the browser still holds 'ys_session' cookie
   // ---------------------------------------------------------------------------
   useEffect(() => {
+    checkExistingSession();
     fetchAnalytics();
   }, []);
+
+  /**
+   * checkExistingSession
+   * Calls GET /api/auth/me with credentials to verify the session cookie.
+   * Silently sets authUser if still authenticated.
+   */
+  const checkExistingSession = async () => {
+    try {
+      const res = await fetch(`${API}/api/auth/me`, { credentials: 'include' });
+      const data = await res.json();
+      if (data.authenticated && data.user) {
+        setAuthUser(data.user);
+      }
+    } catch (_) {
+      // Server offline — stay as guest
+    } finally {
+      setAuthChecked(true);
+    }
+  };
+
+  /**
+   * handleLogout
+   * Calls POST /api/auth/logout, destroys session, resets authUser to null.
+   */
+  const handleLogout = async () => {
+    try {
+      await fetch(`${API}/api/auth/logout`, {
+        method:      'POST',
+        credentials: 'include',
+      });
+    } catch (_) {/* ignore */}
+    setAuthUser(null);
+    setProfileOpen(false);
+  };
+
+  /**
+   * handleAuthSuccess
+   * Called by AuthModal when login or registration succeeds.
+   * Stores the user in state and opens the profile panel.
+   */
+  const handleAuthSuccess = (user) => {
+    setAuthUser(user);
+    setAuthModalOpen(false);
+    setProfileOpen(true);
+  };
+
+  /**
+   * handleOpenProfile
+   * Opens the profile modal if logged in, otherwise shows the auth modal.
+   */
+  const handleOpenProfile = () => {
+    if (authUser) {
+      setProfileOpen(true);
+    } else {
+      setAuthModalOpen(true);
+    }
+  };
 
   /**
    * fetchAnalytics
@@ -159,25 +233,34 @@ export default function App() {
     /* data-theme attribute drives CSS variable overrides for light/dark mode */
     <div className="app-root" data-theme={theme}>
 
-      {/* ── 1. Sticky Top Navbar ──
-          Contains: Logo | Profile Button | Language Selector | Theme Toggle ── */}
+      {/* ── 1. Sticky Top Navbar ── */}
       <Navbar
         currentLang={currentLang}
         setCurrentLang={setCurrentLang}
         theme={theme}
         setTheme={setTheme}
-        onOpenProfile={() => setProfileOpen(true)}
+        onOpenProfile={handleOpenProfile}
+        authUser={authUser}
+        onLogout={handleLogout}
       />
+
+      {/* ── Auth Modal (Login / Register) ── */}
+      {authModalOpen && (
+        <AuthModal
+          onClose={() => setAuthModalOpen(false)}
+          onAuthSuccess={handleAuthSuccess}
+        />
+      )}
 
       {/* ── 2. User Profile Modal Overlay ──
           Slide-in side panel containing UserProfileManager.
-          Opened via "My Profile" button in Navbar.
+          Only accessible when logged in.
           Closed via the ✕ button or clicking the dark backdrop. ── */}
-      {profileOpen && (
+      {profileOpen && authUser && (
         <div className="profile-modal-overlay" onClick={() => setProfileOpen(false)}>
           <div
             className="profile-modal-panel glass-card"
-            onClick={(e) => e.stopPropagation()} /* Prevent close on inner click */
+            onClick={(e) => e.stopPropagation()}
           >
             {/* Close button */}
             <button
@@ -188,10 +271,11 @@ export default function App() {
               <X size={20} />
             </button>
 
-            {/* Profile Manager component renders full profile + digital locker */}
+            {/* Profile Manager uses authUser.userId to load/save the right profile */}
             <UserProfileManager
               onStartMatchingWithProfile={handleStartMatchingWithProfile}
               currentLang={currentLang}
+              userId={authUser.userId}
             />
           </div>
         </div>
@@ -227,6 +311,7 @@ export default function App() {
           {/* SchemeMatcher: Handles 4-step stepper + results view internally */}
           <SchemeMatcher
             profileData={activeProfileForMatcher}
+            userId={authUser?.userId}
             /* DocumentChecklist is now embedded inside SchemeResultsView itself */
           />
         </section>

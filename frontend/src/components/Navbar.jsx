@@ -2,21 +2,11 @@
  * ==============================================================================
  * Component: Navbar (मुख्य नेविगेशन बार)
  * Path: frontend/src/components/Navbar.jsx
- *
- * Purpose:
- * Renders the top sticky glassmorphism navigation header for Yojana Setu.
- *
- * Restructured Design (Oct 2026):
- * - Removed tabs: Gemini AI Assistant, Scheme Directory, Doc Checklist,
- *   Analytics, Admin Portal (all moved to main-page inline sections).
- * - Profile icon now sits immediately to the right of the brand logo.
- * - Right side holds Language Selector + Dark/Light Theme Toggle.
- * - Minimal, clean one-page navigation feel.
  * ==============================================================================
  */
 
 import React from 'react';
-import { Sparkles, Globe, Sun, Moon, User } from 'lucide-react';
+import { Sparkles, Globe, Sun, Moon, User, LogOut, LogIn } from 'lucide-react';
 
 export default function Navbar({
   currentLang,
@@ -24,11 +14,9 @@ export default function Navbar({
   theme,
   setTheme,
   onOpenProfile,
+  authUser,     // { email, displayName, userId } | null
+  onLogout,
 }) {
-  // ---------------------------------------------------------------------------
-  // Supported Indic Languages Configuration
-  // Covers 6 major Indian languages for inclusive accessibility
-  // ---------------------------------------------------------------------------
   const languages = [
     { code: 'en', name: 'English' },
     { code: 'hi', name: 'हिन्दी (Hindi)' },
@@ -38,24 +26,17 @@ export default function Navbar({
     { code: 'bn', name: 'বাংলা (Bengali)' },
   ];
 
-  // Toggle between 'dark' and 'light' theme modes
   const toggleTheme = () => setTheme(prev => (prev === 'dark' ? 'light' : 'dark'));
 
-  // ---------------------------------------------------------------------------
-  // Render JSX
-  // ---------------------------------------------------------------------------
   return (
     <header className="ys-navbar glass-card">
       <div className="container navbar-inner">
 
         {/* ── Left: Brand Logo + Portal Title ── */}
         <div className="navbar-brand">
-          {/* Vibrant Gradient Icon Emblem */}
           <div className="navbar-logo-icon">
             <Sparkles size={22} color="#FFF" />
           </div>
-
-          {/* Brand Name & Subtitle text block */}
           <div>
             <div className="navbar-brand-header">
               <h1 className="ys-brand-title">Yojana Setu</h1>
@@ -67,8 +48,9 @@ export default function Navbar({
           </div>
         </div>
 
-        {/* ── Right: Language Selector + Profile Icon + Theme Toggle ── */}
+        {/* ── Right: Language Selector + Auth Controls + Theme Toggle ── */}
         <div className="navbar-right">
+
           {/* Indic Language Dropdown */}
           <div className="navbar-lang-box">
             <Globe size={14} color="var(--accent-cyan)" />
@@ -87,15 +69,49 @@ export default function Navbar({
             </select>
           </div>
 
-          {/* Round Profile Icon Button — positioned right of language dropdown */}
-          <button
-            className="navbar-profile-icon-btn"
-            onClick={onOpenProfile}
-            title="My Profile — View saved information & documents"
-            aria-label="Open user profile"
-          >
-            <User size={17} />
-          </button>
+          {/* ── Auth Controls ── */}
+          {authUser ? (
+            /* LOGGED-IN: Display name chip + Profile button + Logout */
+            <div className="navbar-auth-user">
+              {/* User avatar + name chip */}
+              <button
+                className="navbar-user-chip"
+                onClick={onOpenProfile}
+                title={`Logged in as ${authUser.email}`}
+                aria-label="Open your profile"
+                id="btn-open-profile"
+              >
+                <div className="navbar-user-avatar">
+                  {authUser.displayName?.[0]?.toUpperCase() || <User size={14} />}
+                </div>
+                <span className="navbar-user-name">{authUser.displayName}</span>
+              </button>
+
+              {/* Logout button */}
+              <button
+                className="navbar-logout-btn"
+                onClick={onLogout}
+                title="Sign out of Yojana Setu"
+                aria-label="Logout"
+                id="btn-navbar-logout"
+              >
+                <LogOut size={15} />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          ) : (
+            /* GUEST: Single "Sign In" button */
+            <button
+              className="navbar-signin-btn"
+              onClick={onOpenProfile}
+              title="Sign in to access your profile and saved history"
+              aria-label="Sign in"
+              id="btn-navbar-signin"
+            >
+              <LogIn size={15} />
+              <span>Sign In</span>
+            </button>
+          )}
 
           {/* Dark / Light Theme Toggle Button */}
           <button
@@ -112,3 +128,4 @@ export default function Navbar({
     </header>
   );
 }
+

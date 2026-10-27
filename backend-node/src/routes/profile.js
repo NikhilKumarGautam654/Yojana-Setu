@@ -25,27 +25,27 @@ const { isMongoDBConnected } = require('../db/mongodb');
  * Retrieves the user profile for the given userId (defaults to 'default_beneficiary')
  */
 router.get('/', async (req, res) => {
-  const userId = req.query.userId || 'default_beneficiary';
+  const userId = req.user?.userId || req.query.userId || 'default_beneficiary';
 
   try {
     if (!isMongoDBConnected()) {
       return res.json({
         userId,
-        name: 'Ramesh Kumar',
-        phone: '+91 98260 12345',
-        aadhaarLast4: '4892',
-        casteCertificateNo: 'MP/IND/SC/2023/94102',
+        name: req.user?.displayName || 'Beneficiary User',
+        phone: '',
+        aadhaarLast4: '',
+        casteCertificateNo: '',
         category: 'SC',
-        gender: 'male',
-        age: 32,
-        annual_family_income: 250000,
-        education: 'Graduate',
-        current_occupation: 'Self-employed',
+        gender: '',
+        age: '',
+        annual_family_income: '',
+        education: '',
+        current_occupation: '',
         state: 'Madhya Pradesh',
         district: 'Indore',
         preferred_language: 'Hindi',
-        target_business: 'Garment Tailoring & Boutique Unit',
-        estimated_cost: 100000,
+        target_business: '',
+        estimated_cost: '',
         _dbStatus: 'offline_fallback',
       });
     }
@@ -53,24 +53,25 @@ router.get('/', async (req, res) => {
     let profile = await UserProfile.findOne({ userId });
 
     if (!profile) {
-      // Auto-create initial default profile in MongoDB
+      // Auto-create initial profile in MongoDB
+      const isDefault = userId === 'default_beneficiary';
       profile = await UserProfile.create({
         userId,
-        name: 'Ramesh Kumar',
-        phone: '+91 98260 12345',
-        aadhaarLast4: '4892',
-        casteCertificateNo: 'MP/IND/SC/2023/94102',
-        category: 'SC',
-        gender: 'male',
-        age: 32,
-        annual_family_income: 250000,
-        education: 'Graduate',
-        current_occupation: 'Self-employed',
-        state: 'Madhya Pradesh',
-        district: 'Indore',
+        name: isDefault ? 'Ramesh Kumar' : (req.user?.displayName || ''),
+        phone: isDefault ? '+91 98260 12345' : '',
+        aadhaarLast4: isDefault ? '4892' : '',
+        casteCertificateNo: isDefault ? 'MP/IND/SC/2023/94102' : '',
+        category: isDefault ? 'SC' : '',
+        gender: isDefault ? 'male' : '',
+        age: isDefault ? 32 : null,
+        annual_family_income: isDefault ? 250000 : null,
+        education: isDefault ? 'Graduate' : '',
+        current_occupation: isDefault ? 'Self-employed' : '',
+        state: isDefault ? 'Madhya Pradesh' : '',
+        district: isDefault ? 'Indore' : '',
         preferred_language: 'Hindi',
-        target_business: 'Garment Tailoring & Boutique Unit',
-        estimated_cost: 100000,
+        target_business: isDefault ? 'Garment Tailoring & Boutique Unit' : '',
+        estimated_cost: isDefault ? 100000 : null,
       });
     }
 
@@ -89,7 +90,7 @@ router.get('/', async (req, res) => {
  * Saves or updates beneficiary profile in MongoDB
  */
 router.post('/', async (req, res) => {
-  const userId = req.body.userId || 'default_beneficiary';
+  const userId = req.user?.userId || req.body.userId || 'default_beneficiary';
 
   try {
     if (!isMongoDBConnected()) {
@@ -129,7 +130,7 @@ router.post('/', async (req, res) => {
  * Fetches audit log of past scheme searches linked to this profile
  */
 router.get('/history', async (req, res) => {
-  const userId = req.query.userId || 'default_beneficiary';
+  const userId = req.user?.userId || req.query.userId || 'default_beneficiary';
   const limit = parseInt(req.query.limit || '15', 10);
 
   try {

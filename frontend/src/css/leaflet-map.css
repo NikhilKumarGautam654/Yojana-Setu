@@ -35,7 +35,7 @@
   width: 100%;
   padding: 8px 10px 8px 32px;
   border-radius: 8px;
-  background: rgba(15, 23, 42, 0.7);
+  background: rgba(20, 20, 20, 0.85);
   border: 1px solid rgba(255, 255, 255, 0.12);
   color: #FFF;
   font-size: 0.8rem;
@@ -110,7 +110,7 @@
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.15);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
-  background: #0f172a;
+  background: #000000;
 }
 
 .map-leaflet-canvas {
@@ -125,7 +125,7 @@
   bottom: 8px;
   left: 8px;
   z-index: 400;
-  background: rgba(15, 23, 42, 0.88);
+  background: rgba(18, 18, 18, 0.92);
   backdrop-filter: blur(8px);
   border: 1px solid rgba(255, 255, 255, 0.12);
   padding: 4px 8px;
@@ -200,7 +200,7 @@
 .user-pulse-pill {
   position: absolute;
   bottom: -2px;
-  background: #0f172a;
+  background: #000000;
   color: #06b6d4;
   font-size: 0.6rem;
   font-weight: 800;

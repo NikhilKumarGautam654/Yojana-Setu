@@ -24,7 +24,9 @@ import {
   MapPin, Phone, Award, Clock, ArrowRight, Printer, Sparkles, Database, RefreshCw 
 } from 'lucide-react';
 
-export default function UserProfileManager({ onStartMatchingWithProfile, currentLang = 'en' }) {
+export default function UserProfileManager({ onStartMatchingWithProfile, currentLang = 'en', userId }) {
+  // The localStorage key is namespaced by userId so each user has their own profile
+  const storageKey = userId ? `beneficiary_profile_${userId}` : 'beneficiary_profile_guest';
   // ---------------------------------------------------------------------------
   // Default Sample Profile Data
   // ---------------------------------------------------------------------------
@@ -50,13 +52,9 @@ export default function UserProfileManager({ onStartMatchingWithProfile, current
   // Local Profile State (Initializes from browser localStorage if available)
   // ---------------------------------------------------------------------------
   const [profile, setProfile] = useState(() => {
-    const saved = localStorage.getItem('beneficiary_profile');
+    const saved = localStorage.getItem(storageKey);
     if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch (e) {
-        return defaultProfile;
-      }
+      try { return JSON.parse(saved); } catch (e) { return defaultProfile; }
     }
     return defaultProfile;
   });
@@ -68,35 +66,114 @@ export default function UserProfileManager({ onStartMatchingWithProfile, current
   const [saveSuccess, setSaveSuccess] = useState(false);
 
   // ---------------------------------------------------------------------------
-  // Past Application History (Simulated audit records)
+  // Past Application History (Loaded from MongoDB /api/profile/history)
   // ---------------------------------------------------------------------------
-  const [history] = useState([
-    {
-      id: 'APP-2026-091',
-      schemeName: 'NSFDC Micro Finance Scheme (MFS)',
-      date: '2026-09-28',
-      loanAmount: '₹ 1,00,000',
-      rate: '6.5% p.a.',
-      status: 'Recommended (82% Match)',
-      channelPartner: 'Punjab National Bank, Indore',
-    },
-    {
-      id: 'APP-2026-042',
-      schemeName: 'Swachhta Udyami Yojana (SUY)',
-      date: '2026-08-15',
-      loanAmount: '₹ 3,50,000',
-      rate: '5.0% p.a.',
-      status: 'Eligible with Subsidy',
-      channelPartner: 'MP SCDC Vikas Bhawan',
+  const [history, setHistory] = useState([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+
+  // ---------------------------------------------------------------------------
+  // Fetch Profile & History from Backend on Mount or userId change
+  // ---------------------------------------------------------------------------
+  useEffect(() => {
+    // 1. Sync from localStorage if present
+    const saved = localStorage.getItem(storageKey);
+    if (saved) {
+      try {
+        setProfile(JSON.parse(saved));
+      } catch (_) {}
     }
-  ]);
+
+    // 2. Fetch fresh profile from MongoDB API
+    const loadProfileFromBackend = async () => {
+      try {
+        const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
+        const res = await fetch(`http://localhost:8000/api/profile${query}`, {
+          credentials: 'include',
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.userId) {
+            setProfile((prev) => {
+              const merged = { ...prev, ...data };
+              localStorage.setItem(storageKey, JSON.stringify(merged));
+              return merged;
+            });
+          }
+        }
+      } catch (_) {
+        // Fallback to local storage
+      }
+    };
+
+    // 3. Fetch user's scheme search audit history
+    const loadHistory = async () => {
+      setLoadingHistory(true);
+      try {
+        const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
+        const res = await fetch(`http://localhost:8000/api/profile/history${query}`, {
+          credentials: 'include',
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.history && data.history.length > 0) {
+            setHistory(data.history);
+          } else {
+            // If empty, leave empty or show fallback for default_beneficiary
+            if (!userId || userId === 'default_beneficiary') {
+              setHistory([
+                {
+                  id: 'APP-2026-091',
+                  schemeName: 'NSFDC Micro Finance Scheme (MFS)',
+                  date: '2026-09-28',
+                  loanAmount: '₹ 1,00,000',
+                  rate: '6.5% p.a.',
+                  status: 'Recommended (82% Match)',
+                  channelPartner: 'Punjab National Bank, Indore',
+                },
+                {
+                  id: 'APP-2026-042',
+                  schemeName: 'Swachhta Udyami Yojana (SUY)',
+                  date: '2026-08-15',
+                  loanAmount: '₹ 3,50,000',
+                  rate: '5.0% p.a.',
+                  status: 'Eligible with Subsidy',
+                  channelPartner: 'MP SCDC Vikas Bhawan',
+                }
+              ]);
+            } else {
+              setHistory([]);
+            }
+          }
+        }
+      } catch (_) {
+        // Leave existing history
+      } finally {
+        setLoadingHistory(false);
+      }
+    };
+
+    loadProfileFromBackend();
+    loadHistory();
+  }, [userId, storageKey]);
 
   /**
-   * handleSave: Persists updated beneficiary profile fields into localStorage
+   * handleSave: Persists profile to localStorage (offline) AND backend MongoDB (online)
    */
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
-    localStorage.setItem('beneficiary_profile', JSON.stringify(profile));
+    // Save to localStorage for offline kiosk access
+    localStorage.setItem(storageKey, JSON.stringify(profile));
+
+    // Sync to backend
+    try {
+      await fetch('http://localhost:8000/api/profile', {
+        method:      'POST',
+        headers:     { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ ...profile, userId: userId || 'default_beneficiary' }),
+      });
+    } catch (_) { /* offline - localStorage already saved */ }
+
     setIsEditing(false);
     setSaveSuccess(true);
     setTimeout(() => setSaveSuccess(false), 3000);
@@ -442,26 +519,40 @@ export default function UserProfileManager({ onStartMatchingWithProfile, current
               </tr>
             </thead>
             <tbody>
-              {history.map((h) => (
-                <tr key={h.id} style={{ borderBottom: '1px solid var(--border-color, rgba(99, 102, 241, 0.12))' }}>
-                  {/* Unique Tracking Reference */}
-                  <td className="profile-history-td" style={{ fontWeight: 600, color: 'var(--accent-cyan)' }}>{h.id}</td>
-                  {/* Statutory Scheme Name */}
-                  <td className="profile-history-td" style={{ fontWeight: 700, color: 'var(--text-main)' }}>{h.schemeName}</td>
-                  {/* Submission Timestamp */}
-                  <td className="profile-history-td" style={{ color: 'var(--text-subtle)' }}>{h.date}</td>
-                  {/* Evaluated Loan Amount in INR */}
-                  <td className="profile-history-td" style={{ fontWeight: 700, color: 'var(--accent)' }}>{h.loanAmount}</td>
-                  {/* Processing Status Badge */}
-                  <td className="profile-history-td">
-                    <span className="glass-pill" style={{ color: 'var(--accent)', fontSize: '0.72rem', padding: '2px 8px' }}>
-                      {h.status}
-                    </span>
+              {loadingHistory ? (
+                <tr>
+                  <td colSpan="6" style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)' }}>
+                    Loading past application history...
                   </td>
-                  {/* Assigned Local Lead Bank / SCA Field Office */}
-                  <td className="profile-history-td" style={{ color: 'var(--text-muted)' }}>{h.channelPartner}</td>
                 </tr>
-              ))}
+              ) : history.length === 0 ? (
+                <tr>
+                  <td colSpan="6" style={{ textAlign: 'center', padding: '32px 16px', color: 'var(--text-muted)' }}>
+                    No past applications or scheme searches found yet. Click <strong>"Find Schemes with this Profile"</strong> above to evaluate schemes!
+                  </td>
+                </tr>
+              ) : (
+                history.map((h) => (
+                  <tr key={h.id} style={{ borderBottom: '1px solid var(--border-color, rgba(99, 102, 241, 0.12))' }}>
+                    {/* Unique Tracking Reference */}
+                    <td className="profile-history-td" style={{ fontWeight: 600, color: 'var(--accent-cyan)' }}>{h.searchRef || h.id}</td>
+                    {/* Statutory Scheme Name */}
+                    <td className="profile-history-td" style={{ fontWeight: 700, color: 'var(--text-main)' }}>{h.schemeName}</td>
+                    {/* Submission Timestamp */}
+                    <td className="profile-history-td" style={{ color: 'var(--text-subtle)' }}>{h.date}</td>
+                    {/* Evaluated Loan Amount in INR */}
+                    <td className="profile-history-td" style={{ fontWeight: 700, color: 'var(--accent)' }}>{h.loanAmount}</td>
+                    {/* Processing Status Badge */}
+                    <td className="profile-history-td">
+                      <span className="glass-pill" style={{ color: 'var(--accent)', fontSize: '0.72rem', padding: '2px 8px' }}>
+                        {h.status}
+                      </span>
+                    </td>
+                    {/* Assigned Local Lead Bank / SCA Field Office */}
+                    <td className="profile-history-td" style={{ color: 'var(--text-muted)' }}>{h.channelPartner}</td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

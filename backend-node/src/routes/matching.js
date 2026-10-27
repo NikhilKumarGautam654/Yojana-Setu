@@ -193,7 +193,7 @@ router.post('/', async (req, res) => {
   let savedSearchId = null;
   if (isMongoDBConnected()) {
     try {
-      const userId = req.body.userId || 'default_beneficiary';
+      const userId = req.user?.userId || req.body.userId || 'default_beneficiary';
 
       // 1. Find or update the beneficiary UserProfile in MongoDB
       const userProfile = await UserProfile.findOneAndUpdate(
