@@ -10,7 +10,8 @@
 'use strict';
 
 // URL of the Python FastAPI Random Forest prediction microservice
-const ML_SERVICE_URL = process.env.ML_SERVICE_URL || 'http://127.0.0.1:5000/predict';
+const rawMlUrl = (process.env.ML_SERVICE_URL || 'http://127.0.0.1:5000/predict').replace(/\/+$/, '');
+const ML_SERVICE_URL = rawMlUrl.endsWith('/predict') ? rawMlUrl : `${rawMlUrl}/predict`;
 
 /**
  * Predict best scheme by connecting to the FastAPI Random Forest microservice.

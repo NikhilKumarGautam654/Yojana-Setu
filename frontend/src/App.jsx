@@ -47,8 +47,9 @@ import AuthModal           from './components/AuthModal';
 
 // Icons
 import { X, BarChart3, Sparkles } from 'lucide-react';
+import { API_BASE } from './utils/api';
 
-const API = 'http://localhost:8000';
+const API = API_BASE;
 
 export default function App() {
   // ---------------------------------------------------------------------------
@@ -187,7 +188,7 @@ export default function App() {
    */
   const fetchAnalytics = async () => {
     try {
-      const res = await fetch('http://localhost:8000/api/schemes/analytics');
+      const res = await fetch(`${API}/api/schemes/analytics`);
       if (res.ok) {
         const data = await res.json();
         setAnalytics(data);

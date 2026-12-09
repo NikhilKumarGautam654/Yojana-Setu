@@ -15,8 +15,9 @@
 
 import React, { useState } from 'react';
 import { X, Mail, Lock, User, Eye, EyeOff, Sparkles, LogIn, UserPlus } from 'lucide-react';
+import { API_BASE } from '../utils/api';
 
-const API = 'http://localhost:8000';
+const API = API_BASE;
 
 export default function AuthModal({ onClose, onAuthSuccess }) {
   // Toggle between 'login' and 'register' tabs
@@ -125,7 +126,7 @@ export default function AuthModal({ onClose, onAuthSuccess }) {
         }, 800);
       }
     } catch (err) {
-      setError('Cannot connect to server. Make sure the backend is running on port 8000.');
+      setError('Cannot connect to backend server. Please verify the API URL or try again.');
     } finally {
       setLoading(false);
     }

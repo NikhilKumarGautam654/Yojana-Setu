@@ -62,6 +62,9 @@ connectMongoDB().then(async () => {
 // Initialize the main Express application instance
 const app = express();
 
+// Trust reverse proxy (Render / Railway) so secure session cookies work over HTTPS
+app.set('trust proxy', 1);
+
 // Parse the port number from process.env.PORT, defaulting to 8000 if not specified
 const PORT = parseInt(process.env.PORT || '8000', 10);
 

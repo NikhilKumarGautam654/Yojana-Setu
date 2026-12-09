@@ -13,6 +13,7 @@
 
 // Import React library and useState hook for component state management
 import React, { useState } from 'react';
+import { API_BASE } from '../utils/api';
 
 // Import the multi-step beneficiary questionnaire wizard component
 import StepperIntakeForm from './StepperIntakeForm';
@@ -88,7 +89,7 @@ export default function SchemeMatcher({ profileData, userId, currentLang = 'en',
       // Perform HTTP POST request to the Node.js Express backend matching endpoint
       // Using a relative URL /api/match — the Vite dev proxy forwards this to http://localhost:8000/api/match
       // This avoids CORS errors and works in both development and production environments
-      const response = await fetch('/api/match', {
+      const response = await fetch(`${API_BASE}/api/match`, {
         // Set request method to POST
         method: 'POST',
         // Specify JSON content type header

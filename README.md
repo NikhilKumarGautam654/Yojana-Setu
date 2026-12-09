@@ -245,8 +245,7 @@ yojana-setu/
 │   ├── main.py                        # FastAPI server (port 5000)
 │   ├── train_rf.py                    # Random Forest model training script
 │   ├── scraper_dataset.py             # Dataset scraping & preparation
-│   ├── requirements.txt               # Python dependencies
-│   └── .env.example
+│   └── requirements.txt               # Python dependencies
 │
 └── data/                              # Scheme Dataset Files
     ├── schemes_dataset.csv            # 15,000 synthetic scheme training records

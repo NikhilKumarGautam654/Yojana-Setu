@@ -19,6 +19,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { API_BASE } from '../utils/api';
 import { 
   User, Shield, FileText, CheckCircle2, Edit3, Save, 
   MapPin, Phone, Award, Clock, ArrowRight, Printer, Sparkles, Database, RefreshCw 
@@ -87,7 +88,7 @@ export default function UserProfileManager({ onStartMatchingWithProfile, current
     const loadProfileFromBackend = async () => {
       try {
         const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
-        const res = await fetch(`http://localhost:8000/api/profile${query}`, {
+        const res = await fetch(`${API_BASE}/api/profile${query}`, {
           credentials: 'include',
         });
         if (res.ok) {
@@ -110,7 +111,7 @@ export default function UserProfileManager({ onStartMatchingWithProfile, current
       setLoadingHistory(true);
       try {
         const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
-        const res = await fetch(`http://localhost:8000/api/profile/history${query}`, {
+        const res = await fetch(`${API_BASE}/api/profile/history${query}`, {
           credentials: 'include',
         });
         if (res.ok) {
@@ -166,7 +167,7 @@ export default function UserProfileManager({ onStartMatchingWithProfile, current
 
     // Sync to backend
     try {
-      await fetch('http://localhost:8000/api/profile', {
+      await fetch(`${API_BASE}/api/profile`, {
         method:      'POST',
         headers:     { 'Content-Type': 'application/json' },
         credentials: 'include',
