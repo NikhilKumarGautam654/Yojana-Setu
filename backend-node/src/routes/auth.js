@@ -29,33 +29,44 @@ function requireAuth(req, res, next) {
   res.status(401).json({ error: 'Not authenticated. Please log in.' });
 }
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const NAME_REGEX  = /^[A-Za-z\s.'-]+$/;
+const PWD_REGEX   = /^(?=.*[A-Za-z])(?=.*\d).{6,128}$/;
+
 // ---------------------------------------------------------------------------
 // POST /api/auth/register
 // Creates a new User account + auto-generates blank UserProfile for them
 // ---------------------------------------------------------------------------
 router.post('/register', async (req, res) => {
   const { email, password, displayName } = req.body;
+  const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  const cleanName  = typeof displayName === 'string' ? displayName.trim() : '';
 
-  // Basic input validation
-  if (!email || !password) {
-    return res.status(422).json({ error: 'Email and password are required.' });
+  // Input validation
+  if (!cleanName || cleanName.length < 2 || cleanName.length > 60 || !NAME_REGEX.test(cleanName)) {
+    return res.status(422).json({ error: 'Full name must be 2–60 characters and contain letters only.' });
   }
-  if (password.length < 6) {
-    return res.status(422).json({ error: 'Password must be at least 6 characters.' });
+  if (!cleanEmail || cleanEmail.length > 120 || !EMAIL_REGEX.test(cleanEmail)) {
+    return res.status(422).json({ error: 'Please enter a valid email address.' });
+  }
+  if (!password || typeof password !== 'string' || !PWD_REGEX.test(password)) {
+    return res.status(422).json({
+      error: 'Password must be 6–128 characters and include at least one letter and one number.',
+    });
   }
 
   try {
     // Check for duplicate email
-    const existing = await User.findOne({ email: email.toLowerCase().trim() });
+    const existing = await User.findOne({ email: cleanEmail });
     if (existing) {
       return res.status(409).json({ error: 'An account with this email already exists. Please log in.' });
     }
 
     // Create new User document (pre-save hook hashes the password)
     const user = new User({
-      email:        email.toLowerCase().trim(),
+      email:        cleanEmail,
       passwordHash: password,  // will be hashed by pre-save hook
-      displayName:  displayName?.trim() || email.split('@')[0],
+      displayName:  cleanName,
     });
     await user.save();
 
@@ -99,9 +110,13 @@ router.post('/register', async (req, res) => {
 // ---------------------------------------------------------------------------
 router.post('/login', (req, res, next) => {
   const { email, password } = req.body;
+  const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
 
-  if (!email || !password) {
-    return res.status(422).json({ error: 'Email and password are required.' });
+  if (!cleanEmail || !EMAIL_REGEX.test(cleanEmail)) {
+    return res.status(422).json({ error: 'Please enter a valid email address.' });
+  }
+  if (!password) {
+    return res.status(422).json({ error: 'Password is required.' });
   }
 
   passport.authenticate('local', (err, user, info) => {

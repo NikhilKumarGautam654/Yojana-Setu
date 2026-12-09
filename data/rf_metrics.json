@@ -1,7 +1,7 @@
 {
   "model": "RandomForestClassifier",
-  "train_accuracy": 0.9955,
-  "test_accuracy": 0.983,
+  "train_accuracy": 1.0,
+  "test_accuracy": 0.99,
   "classes": [
     "MUDRA-KISHOR",
     "MUDRA-SHISHU",
@@ -19,5 +19,5 @@
     "PMEGP-SRV",
     "STANDUP-INDIA"
   ],
-  "macro_f1": 0.973
+  "macro_f1": 0.9809
 }

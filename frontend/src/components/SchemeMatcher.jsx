@@ -23,8 +23,8 @@ import SchemeResultsView from './SchemeResultsView';
 // Import icons from lucide-react library
 import { Target, Sparkles, Loader2, AlertCircle } from 'lucide-react';
 
-// Export default functional component receiving optional profileData and userId props
-export default function SchemeMatcher({ profileData, userId }) {
+// Export default functional component receiving optional profileData, userId, and language props
+export default function SchemeMatcher({ profileData, userId, currentLang = 'en', onLangChange }) {
   // State storing the current view screen ('stepper' for questionnaire, 'results' for recommendation dashboard)
   const [viewState, setViewState] = useState('stepper');
   
@@ -291,10 +291,14 @@ export default function SchemeMatcher({ profileData, userId }) {
             <Loader2 size={36} color="var(--primary)" className="spin-animation" />
           </div>
           <h3 className="matcher-loading-title">
-            Evaluating Statutory Scheme Eligibility...
+            {currentLang === 'hi'
+              ? 'सरकारी योजना पात्रता की जांच की जा रही है...'
+              : 'Evaluating Statutory Scheme Eligibility...'}
           </h3>
           <p className="matcher-loading-desc">
-            Running Random Forest ML ranking, Gemini multilingual explanation, and nearest branch router.
+            {currentLang === 'hi'
+              ? 'Random Forest ML रैंकिंग, Gemini द्विभाषी विवरण और नजदीकी बैंक शाखा खोजे जा रहे हैं।'
+              : 'Running Random Forest ML ranking, Gemini bilingual explanation, and nearest branch router.'}
           </p>
         </div>
       ) : viewState === 'stepper' ? (
@@ -303,6 +307,8 @@ export default function SchemeMatcher({ profileData, userId }) {
           <StepperIntakeForm
             onSubmit={handleFormSubmit}
             initialData={profileData || applicantData}
+            currentLang={currentLang}
+            onLangChange={onLangChange}
           />
         </div>
       ) : (
@@ -311,12 +317,15 @@ export default function SchemeMatcher({ profileData, userId }) {
           <SchemeResultsView
             applicantData={applicantData}
             matchData={matchResults}
+            currentLang={currentLang}
             onBackToForm={() => setViewState('stepper')}
             onSaveProfile={(profile) => {
               // Persist beneficiary profile to localStorage Digital Locker
               localStorage.setItem('beneficiary_profile', JSON.stringify({ ...profile, savedAt: new Date().toISOString() }));
               // Alert user of successful storage
-              alert('Profile saved! Access it anytime via "My Profile" in the top navigation.');
+              alert(currentLang === 'hi'
+                ? 'प्रोफ़ाइल सहेजी गई! आप इसे ऊपर "My Profile" से कभी भी देख सकते हैं।'
+                : 'Profile saved! Access it anytime via "My Profile" in the top navigation.');
             }}
           />
         </div>

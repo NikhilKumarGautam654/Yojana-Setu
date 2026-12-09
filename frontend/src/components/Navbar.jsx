@@ -20,11 +20,8 @@ export default function Navbar({
   const languages = [
     { code: 'en', name: 'English' },
     { code: 'hi', name: 'हिन्दी (Hindi)' },
-    { code: 'mr', name: 'मराठी (Marathi)' },
-    { code: 'ta', name: 'தமிழ் (Tamil)' },
-    { code: 'te', name: 'తెలుగు (Telugu)' },
-    { code: 'bn', name: 'বাংলা (Bengali)' },
   ];
+  const isHi = currentLang === 'hi';
 
   const toggleTheme = () => setTheme(prev => (prev === 'dark' ? 'light' : 'dark'));
 
@@ -40,10 +37,10 @@ export default function Navbar({
           <div>
             <div className="navbar-brand-header">
               <h1 className="ys-brand-title">Yojana Setu</h1>
-              <span className="glass-pill navbar-brand-badge">SC Welfare</span>
+              <span className="glass-pill navbar-brand-badge">{isHi ? 'अनुसूचित कल्याण' : 'SC Welfare'}</span>
             </div>
             <p className="navbar-brand-tagline">
-              AI Scheme Recommender &amp; Concessional Credit Platform
+              {isHi ? 'AI योजना सिफारिश और रियायती ऋण मंच' : 'AI Scheme Recommender & Concessional Credit Platform'}
             </p>
           </div>
         </div>
@@ -96,7 +93,7 @@ export default function Navbar({
                 id="btn-navbar-logout"
               >
                 <LogOut size={15} />
-                <span>Sign Out</span>
+                <span>{isHi ? 'लॉग आउट' : 'Sign Out'}</span>
               </button>
             </div>
           ) : (
@@ -109,7 +106,7 @@ export default function Navbar({
               id="btn-navbar-signin"
             >
               <LogIn size={15} />
-              <span>Sign In</span>
+              <span>{isHi ? 'साइन इन' : 'Sign In'}</span>
             </button>
           )}
 

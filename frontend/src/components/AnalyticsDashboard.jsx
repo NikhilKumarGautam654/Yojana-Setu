@@ -40,7 +40,8 @@ import { BarChart3, PieChart, TrendingUp, Users, DollarSign, ShieldAlert, Award 
  *        If the backend server is offline or restarting, the component gracefully falls back
  *        to pre-calculated statutory baseline data so the UI remains 100% interactive.
  */
-export default function AnalyticsDashboard({ analytics }) {
+export default function AnalyticsDashboard({ analytics, currentLang = 'en' }) {
+  const isHi = currentLang === 'hi';
   
   // ---------------------------------------------------------------------------
   // 1. DATA INITIALIZATION & FALLBACK RESILIENCE
@@ -92,14 +93,14 @@ export default function AnalyticsDashboard({ analytics }) {
           <div className="analytics-metric-header">
             {/* Lucide BarChart3 icon with indigo primary theme color */}
             <BarChart3 size={20} color="var(--primary)" />
-            <span className="analytics-metric-label">Indexed Schemes</span>
+            <span className="analytics-metric-label">{isHi ? 'सूचीबद्ध योजनाएं' : 'Indexed Schemes'}</span>
           </div>
           {/* Main numeric counter */}
           <h3 className="analytics-metric-value">
             {data.total_schemes}
           </h3>
           <span className="analytics-metric-subtext">
-            Across 8 Ministries &amp; Corporations
+            {isHi ? '8 मंत्रालयों और निगमों में' : 'Across 8 Ministries & Corporations'}
           </span>
         </div>
 
@@ -108,14 +109,14 @@ export default function AnalyticsDashboard({ analytics }) {
           <div className="analytics-metric-header">
             {/* TrendingUp icon denoting financial growth */}
             <TrendingUp size={20} color="var(--accent)" />
-            <span className="analytics-metric-label">Funding Capacity</span>
+            <span className="analytics-metric-label">{isHi ? 'कुल ऋण क्षमता' : 'Funding Capacity'}</span>
           </div>
           {/* Converts Raw Indian Rupees to Crores by dividing by 10,000,000 (1 Crore = 10^7) */}
           <h3 className="analytics-metric-value color-accent">
-            ₹{(data.total_max_loan_pool / 10000000).toFixed(2)} Cr
+            ₹{(data.total_max_loan_pool / 10000000).toFixed(2)} {isHi ? 'करोड़' : 'Cr'}
           </h3>
           <span className="analytics-metric-subtext">
-            Max credit pool available
+            {isHi ? 'उपलब्ध अधिकतम ऋण पूल' : 'Max credit pool available'}
           </span>
         </div>
 
@@ -124,13 +125,13 @@ export default function AnalyticsDashboard({ analytics }) {
           <div className="analytics-metric-header">
             {/* Award ribbon icon highlighting affirmative benefit */}
             <Award size={20} color="var(--accent-cyan)" />
-            <span className="analytics-metric-label">Avg Interest Rate</span>
+            <span className="analytics-metric-label">{isHi ? 'औसत ब्याज दर' : 'Avg Interest Rate'}</span>
           </div>
           <h3 className="analytics-metric-value color-cyan">
             {data.average_interest_rate}% p.a.
           </h3>
           <span className="analytics-metric-subtext">
-            Concessional rate vs 14% commercial
+            {isHi ? 'व्यावसायिक 14% की तुलना में रियायती दर' : 'Concessional rate vs 14% commercial'}
           </span>
         </div>
 
@@ -139,7 +140,7 @@ export default function AnalyticsDashboard({ analytics }) {
           <div className="analytics-metric-header">
             {/* Users icon representing statutory corporations */}
             <Users size={20} color="var(--accent-pink)" />
-            <span className="analytics-metric-label">Implementing Agencies</span>
+            <span className="analytics-metric-label">{isHi ? 'कार्यान्वयन एजेंसियां' : 'Implementing Agencies'}</span>
           </div>
           <h3 className="analytics-metric-value">
             {data.providers_count}

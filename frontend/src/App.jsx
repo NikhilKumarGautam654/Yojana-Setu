@@ -66,10 +66,17 @@ export default function App() {
   }, [theme]);
 
   // ---------------------------------------------------------------------------
-  // Language State
-  // Currently selected Indic language code ('en', 'hi', 'mr', 'ta', 'te', 'bn')
+  // Language State — English ('en') or Hindi ('hi') only, persisted
   // ---------------------------------------------------------------------------
-  const [currentLang, setCurrentLang] = useState('en');
+  const [currentLang, setCurrentLang] = useState(() => {
+    const saved = localStorage.getItem('ys_lang');
+    return saved === 'hi' ? 'hi' : 'en';
+  });
+
+  useEffect(() => {
+    localStorage.setItem('ys_lang', currentLang);
+    document.documentElement.lang = currentLang;
+  }, [currentLang]);
 
   // ---------------------------------------------------------------------------
   // Analytics State
@@ -288,7 +295,7 @@ export default function App() {
             Rich hero section with: mission, how-it-works, about, stats grid.
             The primary above-the-fold impression of the platform. ── */}
         <section id="landing" className="app-section">
-          <LandingHeader analytics={analytics} onStartFinder={handleStartFinder} />
+          <LandingHeader analytics={analytics} onStartFinder={handleStartFinder} currentLang={currentLang} />
         </section>
 
         {/* ── Section B: Scheme Finder ──
@@ -301,9 +308,13 @@ export default function App() {
               <Sparkles size={22} color="var(--primary)" />
             </div>
             <div>
-              <h2 className="section-header-title">Scheme Finder</h2>
+              <h2 className="section-header-title">
+                {currentLang === 'hi' ? 'योजना खोजें' : 'Scheme Finder'}
+              </h2>
               <p className="section-header-subtitle">
-                Fill in your details below and our AI will match you with the best government schemes.
+                {currentLang === 'hi'
+                  ? 'नीचे अपना विवरण भरें और हमारा AI आपके लिए सबसे उपयुक्त सरकारी योजनाओं का सुझाव देगा।'
+                  : 'Fill in your details below and our AI will match you with the best government schemes.'}
               </p>
             </div>
           </div>
@@ -312,6 +323,8 @@ export default function App() {
           <SchemeMatcher
             profileData={activeProfileForMatcher}
             userId={authUser?.userId}
+            currentLang={currentLang}
+            onLangChange={setCurrentLang}
             /* DocumentChecklist is now embedded inside SchemeResultsView itself */
           />
         </section>
@@ -326,22 +339,26 @@ export default function App() {
               <BarChart3 size={22} color="var(--accent)" />
             </div>
             <div>
-              <h2 className="section-header-title">Platform Impact & Analytics</h2>
+              <h2 className="section-header-title">
+                {currentLang === 'hi' ? 'प्लेटफ़ॉर्म प्रभाव और विश्लेषण' : 'Platform Impact & Analytics'}
+              </h2>
               <p className="section-header-subtitle">
-                Live national program reach, scheme distribution, and beneficiary metrics.
+                {currentLang === 'hi'
+                  ? 'राष्ट्रीय कार्यक्रम पहुंच, योजना वितरण और लाभार्थी आंकड़े।'
+                  : 'Live national program reach, scheme distribution, and beneficiary metrics.'}
               </p>
             </div>
           </div>
 
           {/* AnalyticsDashboard: Renders charts and impact stat cards */}
-          <AnalyticsDashboard analytics={analytics} />
+          <AnalyticsDashboard analytics={analytics} currentLang={currentLang} />
         </section>
 
       </main>
 
       {/* ── 4. Site Footer ──
           Full-width 4-column footer with brand, links, schemes, contact. ── */}
-      <SiteFooter onStartFinder={handleStartFinder} />
+      <SiteFooter onStartFinder={handleStartFinder} currentLang={currentLang} />
 
     </div>
   );

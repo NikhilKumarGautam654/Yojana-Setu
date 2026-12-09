@@ -16,7 +16,7 @@
  * ==============================================================================
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   Sparkles, CheckCircle2, AlertTriangle, ArrowLeft, Volume2, 
   MapPin, Download, Printer, ExternalLink, Calculator, Landmark,
@@ -25,7 +25,7 @@ import {
 import { speakText } from '../utils/speech';
 import ChannelPartnerMap from './ChannelPartnerMap';
 
-export default function SchemeResultsView({ applicantData, matchData, onBackToForm, onSaveProfile }) {
+export default function SchemeResultsView({ applicantData, matchData, currentLang = 'en', onBackToForm, onSaveProfile }) {
   // ---------------------------------------------------------------------------
   // Top Matched Scheme Extraction
   // ---------------------------------------------------------------------------
@@ -59,10 +59,16 @@ export default function SchemeResultsView({ applicantData, matchData, onBackToFo
   // ---------------------------------------------------------------------------
   // Local Component States
   // ---------------------------------------------------------------------------
-  // Explanation language toggle ('en' for English, 'hi' for Hindi)
+  // Explanation language toggle ('en' for English, 'hi' for Hindi) synced with page language
   const [explanationLang, setExplanationLang] = useState(
-    applicantData?.preferred_language === 'Hindi' ? 'hi' : 'en'
+    currentLang === 'hi' || applicantData?.preferred_language === 'Hindi' ? 'hi' : 'en'
   );
+
+  useEffect(() => {
+    setExplanationLang(currentLang === 'hi' ? 'hi' : 'en');
+  }, [currentLang]);
+
+  const isHi = currentLang === 'hi';
 
   // Interactive document checklist checkmark states (default 3 pre-checked)
   const [checkedDocs, setCheckedDocs] = useState({ 1: true, 2: true, 3: true });
@@ -219,18 +225,18 @@ export default function SchemeResultsView({ applicantData, matchData, onBackToFo
           className="btn-secondary results-edit-btn"
         >
           <ArrowLeft size={16} />
-          <span>Edit Details & Re-Check</span>
+          <span>{isHi ? 'विवरण बदलें और पुनः जांचें' : 'Edit Details & Re-Check'}</span>
         </button>
 
         <div className="results-top-right-actions">
           <span className="results-applicant-info">
-            Applicant: <strong style={{ color: 'var(--text-main)' }}>{applicantData?.name || 'Beneficiary'}</strong> ({applicantData?.district}, {applicantData?.state})
+            {isHi ? 'आवेदक:' : 'Applicant:'} <strong style={{ color: 'var(--text-main)' }}>{applicantData?.name || 'Beneficiary'}</strong> ({applicantData?.district}, {applicantData?.state})
           </span>
           <button
             onClick={() => onSaveProfile && onSaveProfile(applicantData)}
             className="btn-secondary results-save-profile-btn"
           >
-            Save to Profile
+            {isHi ? 'प्रोफ़ाइल में सहेजें' : 'Save to Profile'}
           </button>
         </div>
       </div>
@@ -256,7 +262,7 @@ export default function SchemeResultsView({ applicantData, matchData, onBackToFo
           <div className="results-col1-header">
             {/* Affirmative Best Match Badge */}
             <span className="results-best-match-pill">
-              Best match
+              {isHi ? 'सर्वश्रेष्ठ मिलान' : 'Best match'}
             </span>
 
             {/* Model Confidence Metric (Calculated by hybrid 70% rules + 30% cosine embeddings) */}

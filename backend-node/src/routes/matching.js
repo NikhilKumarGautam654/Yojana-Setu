@@ -39,31 +39,47 @@ const { isMongoDBConnected } = require('../db/mongodb');
 // ==============================================================================
 // Declare validation function that inspects the incoming JSON request body
 function validateApplicant(body) {
-  // Initialize an empty array to collect error messages
   const errors = [];
-  // Define required fields without which eligibility cannot be assessed
   const required = ['name', 'age', 'gender', 'category', 'annual_family_income', 'project_cost', 'business_type'];
 
-  // Iterate over each required attribute
   for (const f of required) {
-    // Check if the property is undefined, null, or empty string
-    if (body[f] === undefined || body[f] === null || body[f] === '') {
-      // Append descriptive validation error message
+    if (body[f] === undefined || body[f] === null || String(body[f]).trim() === '') {
       errors.push(`Missing required field: ${f}`);
     }
   }
 
-  // If no missing fields exist, proceed to check data types for numerical values
   if (!errors.length) {
-    // Ensure age can be converted to a valid number
-    if (isNaN(Number(body.age))) errors.push('age must be a number');
-    // Ensure annual family income can be converted to a valid number
-    if (isNaN(Number(body.annual_family_income))) errors.push('annual_family_income must be a number');
-    // Ensure project cost can be converted to a valid number
-    if (isNaN(Number(body.project_cost))) errors.push('project_cost must be a number');
+    const cleanName = String(body.name).trim();
+    if (cleanName.length < 2 || cleanName.length > 80) {
+      errors.push('name must be between 2 and 80 characters');
+    }
+
+    const age = Number(body.age);
+    if (!Number.isFinite(age) || age < 18 || age > 75) {
+      errors.push('age must be a number between 18 and 75');
+    }
+
+    const income = Number(body.annual_family_income);
+    if (!Number.isFinite(income) || income < 0 || income > 100000000) {
+      errors.push('annual_family_income must be between 0 and 10,00,00,000');
+    }
+
+    const cost = Number(body.project_cost);
+    if (!Number.isFinite(cost) || cost < 10000 || cost > 50000000) {
+      errors.push('project_cost must be between 10,000 and 5,00,00,000');
+    }
+
+    const allowedGenders = ['male', 'female', 'other'];
+    if (!allowedGenders.includes(String(body.gender).trim().toLowerCase())) {
+      errors.push('gender must be Male, Female, or Other');
+    }
+
+    const allowedCategories = ['sc', 'st', 'obc', 'minority', 'general'];
+    if (!allowedCategories.includes(String(body.category).trim().toLowerCase())) {
+      errors.push('category must be SC, ST, OBC, Minority, or General');
+    }
   }
 
-  // Return the array of accumulated error messages (empty array means valid)
   return errors;
 }
 

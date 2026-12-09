@@ -32,7 +32,17 @@ export default function AuthModal({ onClose, onAuthSuccess }) {
   const [showPwd, setShowPwd]         = useState(false);
   const [loading, setLoading]         = useState(false);
   const [error, setError]             = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [successMsg, setSuccessMsg]   = useState('');
+
+  const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const NAME_REGEX  = /^[A-Za-z\s.'-]+$/;
+  const PWD_REGEX   = /^(?=.*[A-Za-z])(?=.*\d).{6,128}$/;
+
+  const clearFieldError = (field) => {
+    setFieldErrors((prev) => (prev[field] ? { ...prev, [field]: '' } : prev));
+    if (error) setError('');
+  };
 
   // ---------------------------------------------------------------------------
   // Reset fields when switching tabs
@@ -40,6 +50,7 @@ export default function AuthModal({ onClose, onAuthSuccess }) {
   const switchTab = (newTab) => {
     setTab(newTab);
     setError('');
+    setFieldErrors({});
     setSuccessMsg('');
     setEmail(''); setPassword(''); setName(''); setConfirmPwd('');
   };
@@ -52,18 +63,40 @@ export default function AuthModal({ onClose, onAuthSuccess }) {
     setError('');
     setSuccessMsg('');
 
-    // Client-side validation
-    if (!email.trim() || !password) {
-      return setError('Email and password are required.');
-    }
+    const errs = {};
+    const cleanEmail = email.trim();
+    const cleanName  = name.trim();
+
     if (tab === 'register') {
-      if (password.length < 6) {
-        return setError('Password must be at least 6 characters.');
-      }
-      if (password !== confirmPwd) {
-        return setError('Passwords do not match.');
+      if (!cleanName || cleanName.length < 2 || cleanName.length > 60 || !NAME_REGEX.test(cleanName)) {
+        errs.name = 'Full name must be 2–60 characters (letters only).';
       }
     }
+    if (!cleanEmail) {
+      errs.email = 'Email address is required.';
+    } else if (!EMAIL_REGEX.test(cleanEmail)) {
+      errs.email = 'Please enter a valid email address (e.g. name@example.com).';
+    }
+
+    if (!password) {
+      errs.password = 'Password is required.';
+    } else if (tab === 'register') {
+      if (!PWD_REGEX.test(password)) {
+        errs.password = 'Use 6–128 characters with at least 1 letter and 1 number.';
+      }
+      if (!confirmPwd) {
+        errs.confirmPwd = 'Please confirm your password.';
+      } else if (password !== confirmPwd) {
+        errs.confirmPwd = 'Passwords do not match.';
+      }
+    }
+
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      setError(Object.values(errs)[0]);
+      return;
+    }
+    setFieldErrors({});
 
     setLoading(true);
 
@@ -159,10 +192,14 @@ export default function AuthModal({ onClose, onAuthSuccess }) {
                   className="auth-input"
                   placeholder="e.g. Ramesh Kumar"
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => { setName(e.target.value); clearFieldError('name'); }}
                   autoComplete="name"
+                  style={fieldErrors.name ? { borderColor: '#ef4444' } : undefined}
                 />
               </div>
+              {fieldErrors.name && (
+                <p style={{ color: '#f87171', fontSize: '0.75rem', marginTop: 4 }}>{fieldErrors.name}</p>
+              )}
             </div>
           )}
 
@@ -177,11 +214,15 @@ export default function AuthModal({ onClose, onAuthSuccess }) {
                 className="auth-input"
                 placeholder="you@example.com"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => { setEmail(e.target.value); clearFieldError('email'); }}
                 autoComplete="email"
+                style={fieldErrors.email ? { borderColor: '#ef4444' } : undefined}
                 required
               />
             </div>
+            {fieldErrors.email && (
+              <p style={{ color: '#f87171', fontSize: '0.75rem', marginTop: 4 }}>{fieldErrors.email}</p>
+            )}
           </div>
 
           {/* Password */}
@@ -193,10 +234,11 @@ export default function AuthModal({ onClose, onAuthSuccess }) {
                 id="auth-password"
                 type={showPwd ? 'text' : 'password'}
                 className="auth-input"
-                placeholder={tab === 'register' ? 'Min. 6 characters' : 'Enter your password'}
+                placeholder={tab === 'register' ? 'Min. 6 chars (letter + number)' : 'Enter your password'}
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => { setPassword(e.target.value); clearFieldError('password'); }}
                 autoComplete={tab === 'login' ? 'current-password' : 'new-password'}
+                style={fieldErrors.password ? { borderColor: '#ef4444' } : undefined}
                 required
               />
               <button
@@ -209,6 +251,9 @@ export default function AuthModal({ onClose, onAuthSuccess }) {
                 {showPwd ? <EyeOff size={15} /> : <Eye size={15} />}
               </button>
             </div>
+            {fieldErrors.password && (
+              <p style={{ color: '#f87171', fontSize: '0.75rem', marginTop: 4 }}>{fieldErrors.password}</p>
+            )}
           </div>
 
           {/* Confirm Password (Register only) */}
@@ -223,10 +268,14 @@ export default function AuthModal({ onClose, onAuthSuccess }) {
                   className="auth-input"
                   placeholder="Re-enter your password"
                   value={confirmPwd}
-                  onChange={(e) => setConfirmPwd(e.target.value)}
+                  onChange={(e) => { setConfirmPwd(e.target.value); clearFieldError('confirmPwd'); }}
                   autoComplete="new-password"
+                  style={fieldErrors.confirmPwd ? { borderColor: '#ef4444' } : undefined}
                 />
               </div>
+              {fieldErrors.confirmPwd && (
+                <p style={{ color: '#f87171', fontSize: '0.75rem', marginTop: 4 }}>{fieldErrors.confirmPwd}</p>
+              )}
             </div>
           )}
 

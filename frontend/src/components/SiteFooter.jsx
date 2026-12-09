@@ -24,16 +24,17 @@ import {
   ExternalLink, ArrowRight,
 } from 'lucide-react';
 
-export default function SiteFooter({ onStartFinder }) {
+export default function SiteFooter({ onStartFinder, currentLang = 'en' }) {
+  const isHi = currentLang === 'hi';
   // ---------------------------------------------------------------------------
   // Quick Links configuration
   // These scroll the user to named anchor sections on the single-page app
   // ---------------------------------------------------------------------------
   const quickLinks = [
-    { label: 'Check Eligibility', action: onStartFinder },
-    { label: 'How It Works', href: '#how-it-works' },
-    { label: 'About Yojana Setu', href: '#about' },
-    { label: 'Analytics Dashboard', href: '#analytics' },
+    { label: isHi ? 'पात्रता जांचें' : 'Check Eligibility', action: onStartFinder },
+    { label: isHi ? 'यह कैसे काम करता है' : 'How It Works', href: '#how-it-works' },
+    { label: isHi ? 'योजना सेतु के बारे में' : 'About Yojana Setu', href: '#about' },
+    { label: isHi ? 'विश्लेषण डैशबोर्ड' : 'Analytics Dashboard', href: '#analytics' },
   ];
 
   // ---------------------------------------------------------------------------
@@ -69,8 +70,9 @@ export default function SiteFooter({ onStartFinder }) {
               <span className="footer-brand-name">Yojana Setu</span>
             </div>
             <p className="footer-tagline">
-              योजना सेतु — Bridging marginalized communities with
-              Government-backed concessional loan schemes &amp; financial inclusion programs.
+              {isHi
+                ? 'योजना सेतु — वंचित समुदायों को सरकारी रियायती ऋण योजनाओं और वित्तीय समावेशन से जोड़ने वाला मंच।'
+                : 'योजना सेतु — Bridging marginalized communities with Government-backed concessional loan schemes & financial inclusion programs.'}
             </p>
             {/* Tech stack badges */}
             <div className="footer-badges">
@@ -82,7 +84,7 @@ export default function SiteFooter({ onStartFinder }) {
 
           {/* Column 2: Quick Links */}
           <div className="footer-col">
-            <h4 className="footer-col-title">Quick Links</h4>
+            <h4 className="footer-col-title">{isHi ? 'त्वरित लिंक' : 'Quick Links'}</h4>
             <ul className="footer-link-list">
               {quickLinks.map((link) => (
                 <li key={link.label}>
@@ -106,7 +108,7 @@ export default function SiteFooter({ onStartFinder }) {
 
           {/* Column 3: Covered Schemes */}
           <div className="footer-col">
-            <h4 className="footer-col-title">Covered Schemes</h4>
+            <h4 className="footer-col-title">{isHi ? 'शामिल योजनाएं' : 'Covered Schemes'}</h4>
             <ul className="footer-link-list">
               {schemes.map((scheme) => (
                 <li key={scheme}>
@@ -121,7 +123,7 @@ export default function SiteFooter({ onStartFinder }) {
 
           {/* Column 4: Contact & Disclaimer */}
           <div className="footer-col">
-            <h4 className="footer-col-title">Contact & Info</h4>
+            <h4 className="footer-col-title">{isHi ? 'संपर्क एवं जानकारी' : 'Contact & Info'}</h4>
             <div className="footer-contact-list">
               {/* Official helpline reference */}
               <div className="footer-contact-item">

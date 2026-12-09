@@ -12,16 +12,8 @@ export function speakText(text, lang = 'en') {
 
   const utterance = new SpeechSynthesisUtterance(text);
   
-  // Set language
-  if (lang === 'hi') {
-    utterance.lang = 'hi-IN';
-  } else if (lang === 'mr') {
-    utterance.lang = 'mr-IN';
-  } else if (lang === 'ta') {
-    utterance.lang = 'ta-IN';
-  } else {
-    utterance.lang = 'en-IN';
-  }
+  // Set language (English or Hindi only)
+  utterance.lang = lang === 'hi' ? 'hi-IN' : 'en-IN';
 
   utterance.rate = 0.95; // Slightly slower for better clarity
   utterance.pitch = 1.0;

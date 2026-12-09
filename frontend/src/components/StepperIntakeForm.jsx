@@ -17,25 +17,38 @@
  * ==============================================================================
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Volume2, MapPin, ArrowRight, ArrowLeft, CheckCircle2, Sparkles, User, Briefcase, Globe, Check } from 'lucide-react';
 import { speakText } from '../utils/speech';
 
-export default function StepperIntakeForm({ onSubmit, initialData = null, onPrefillProfile }) {
+export default function StepperIntakeForm({ onSubmit, initialData = null, onPrefillProfile, currentLang = 'en', onLangChange }) {
   // ---------------------------------------------------------------------------
   // Wizard Navigation & Language State
   // ---------------------------------------------------------------------------
   // Current active step index (1, 2, 3, or 4)
   const [currentStep, setCurrentStep] = useState(1);
   
-  // Intake form language toggle ('en' for English, 'hi' for Hindi)
-  const [formLang, setFormLang] = useState('en');
+  // Intake form language toggle ('en' for English, 'hi' for Hindi) synced with page language
+  const [formLang, setFormLang] = useState(currentLang === 'hi' ? 'hi' : 'en');
+
+  useEffect(() => {
+    setFormLang(currentLang === 'hi' ? 'hi' : 'en');
+  }, [currentLang]);
+
+  const handleFormLangSwitch = (lang) => {
+    setFormLang(lang);
+    updateField('preferred_language', lang === 'hi' ? 'Hindi' : 'English');
+    if (onLangChange) onLangChange(lang);
+  };
   
   // Geolocation detector loading state
   const [locating, setLocating] = useState(false);
   
   // Geolocation error feedback message
   const [locError, setLocError] = useState(null);
+
+  // Field validation errors map
+  const [errors, setErrors] = useState({});
 
   // ---------------------------------------------------------------------------
   // Form Values (Initialized clean with placeholders instead of hardcoded defaults)
@@ -234,18 +247,99 @@ export default function StepperIntakeForm({ onSubmit, initialData = null, onPref
     );
   };
 
+  // Helper to update formData and clear field error
+  const updateField = (field, value) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+    setErrors((prev) => (prev[field] ? { ...prev, [field]: '' } : prev));
+  };
+
+  // Bilingual step validation
+  const validateStep = (step) => {
+    const errs = {};
+    const hi = formLang === 'hi';
+
+    if (step === 1) {
+      const cleanName = (formData.name || '').trim();
+      if (!cleanName || cleanName.length < 2 || !/^[A-Za-z\u0900-\u097F\s.'-]+$/.test(cleanName)) {
+        errs.name = hi ? 'कृपया कम से कम 2 अक्षरों का मान्य पूरा नाम दर्ज करें।' : 'Please enter a valid full name (at least 2 letters).';
+      }
+      const inc = Number(formData.annual_family_income);
+      if (formData.annual_family_income === '' || !Number.isFinite(inc) || inc < 0 || inc > 100000000) {
+        errs.annual_family_income = hi ? 'कृपया 0 से ₹10 करोड़ के बीच मान्य वार्षिक आय दर्ज करें।' : 'Enter a valid annual income between ₹0 and ₹10,00,00,000.';
+      }
+      if (!formData.category) {
+        errs.category = hi ? 'कृपया अपनी सामाजिक श्रेणी चुनें।' : 'Please select your social category.';
+      }
+      if (!formData.gender) {
+        errs.gender = hi ? 'कृपया अपना लिंग चुनें।' : 'Please select your gender.';
+      }
+      const age = Number(formData.age);
+      if (formData.age === '' || !Number.isFinite(age) || age < 18 || age > 75) {
+        errs.age = hi ? 'आयु 18 से 75 वर्ष के बीच होनी चाहिए।' : 'Age must be between 18 and 75 years.';
+      }
+    }
+
+    if (step === 2) {
+      if (!formData.loan_purpose) {
+        errs.loan_purpose = hi ? 'कृपया ऋण का उद्देश्य चुनें।' : 'Please select the loan purpose.';
+      }
+      if (!formData.project_type) {
+        errs.project_type = hi ? 'कृपया प्रोजेक्ट / व्यवसाय का प्रकार चुनें।' : 'Please select your project type / sector.';
+      }
+      const cost = Number(formData.estimated_cost);
+      if (formData.estimated_cost === '' || !Number.isFinite(cost) || cost < 10000 || cost > 50000000) {
+        errs.estimated_cost = hi ? 'अनुमानित लागत ₹10,000 से ₹5 करोड़ के बीच होनी चाहिए।' : 'Estimated cost must be between ₹10,000 and ₹5,00,00,000.';
+      }
+      if (formData.business_experience_years !== '' && formData.business_experience_years !== null) {
+        const exp = Number(formData.business_experience_years);
+        const age = Number(formData.age) || 75;
+        if (!Number.isFinite(exp) || exp < 0 || exp > 50 || exp > Math.max(0, age - 14)) {
+          errs.business_experience_years = hi ? 'अनुभव 0 से 50 वर्ष के बीच और आयु के अनुरूप होना चाहिए।' : 'Experience must be 0–50 years and consistent with your age.';
+        }
+      }
+    }
+
+    if (step === 3) {
+      if (!formData.state) {
+        errs.state = hi ? 'कृपया अपना राज्य चुनें।' : 'Please select your state.';
+      }
+      const cleanDist = (formData.district || '').trim();
+      if (!cleanDist || cleanDist.length < 2) {
+        errs.district = hi ? 'कृपया अपना जिला दर्ज करें (कम से कम 2 अक्षर)।' : 'Please enter your district (at least 2 characters).';
+      }
+    }
+
+    return errs;
+  };
+
   // Step advancement handlers
   const handleNext = () => {
+    const stepErrs = validateStep(currentStep);
+    if (Object.keys(stepErrs).length > 0) {
+      setErrors(stepErrs);
+      return;
+    }
+    setErrors({});
     if (currentStep < 4) setCurrentStep(currentStep + 1);
   };
 
   const handleBack = () => {
+    setErrors({});
     if (currentStep > 1) setCurrentStep(currentStep - 1);
   };
 
   // Final submission dispatch
   const handleSubmit = (e) => {
     e.preventDefault();
+    for (const s of [1, 2, 3]) {
+      const stepErrs = validateStep(s);
+      if (Object.keys(stepErrs).length > 0) {
+        setErrors(stepErrs);
+        setCurrentStep(s);
+        return;
+      }
+    }
+    setErrors({});
     if (onSubmit) {
       onSubmit(formData);
     }
@@ -272,14 +366,14 @@ export default function StepperIntakeForm({ onSubmit, initialData = null, onPref
             <div className="stepper-lang-group">
               <button
                 type="button"
-                onClick={() => setFormLang('en')}
+                onClick={() => handleFormLangSwitch('en')}
                 className={`stepper-lang-btn ${formLang === 'en' ? 'active' : ''}`}
               >
                 English
               </button>
               <button
                 type="button"
-                onClick={() => setFormLang('hi')}
+                onClick={() => handleFormLangSwitch('hi')}
                 className={`stepper-lang-btn ${formLang === 'hi' ? 'active' : ''}`}
               >
                 हिन्दी
@@ -313,7 +407,7 @@ export default function StepperIntakeForm({ onSubmit, initialData = null, onPref
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} noValidate>
           
           {/* ================= STEP 1: ABOUT YOU ================= */}
           {currentStep === 1 && (
@@ -329,27 +423,34 @@ export default function StepperIntakeForm({ onSubmit, initialData = null, onPref
 
               {/* Applicant Full Name */}
               <div>
-                <label className="input-label">{currT.nameLabel}</label>
+                <label className="input-label">{currT.nameLabel} *</label>
                 <input
                   type="text"
                   className="input-field"
                   placeholder={currT.namePlaceholder}
                   value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  onChange={(e) => updateField('name', e.target.value)}
+                  style={errors.name ? { borderColor: '#ef4444' } : undefined}
                 />
+                {errors.name && <p style={{ fontSize: '0.75rem', color: '#f87171', marginTop: '4px' }}>{errors.name}</p>}
               </div>
 
               {/* Annual Family Income */}
               <div>
-                <label className="input-label">{currT.incomeLabel}</label>
+                <label className="input-label">{currT.incomeLabel} *</label>
                 <input
                   type="number"
+                  min="0"
                   className="input-field"
                   placeholder={currT.incomePlaceholder}
                   value={formData.annual_family_income}
-                  onChange={(e) => setFormData({ ...formData, annual_family_income: e.target.value })}
+                  onChange={(e) => updateField('annual_family_income', e.target.value)}
+                  style={errors.annual_family_income ? { borderColor: '#ef4444' } : undefined}
                   required
                 />
+                {errors.annual_family_income && (
+                  <p style={{ fontSize: '0.75rem', color: '#f87171', marginTop: '4px' }}>{errors.annual_family_income}</p>
+                )}
                 <p style={{ fontSize: '0.75rem', color: 'var(--text-subtle)', marginTop: '4px' }}>
                   {currT.incomeLimit}
                 </p>
@@ -395,11 +496,12 @@ export default function StepperIntakeForm({ onSubmit, initialData = null, onPref
               {/* Category, Gender, Age Grid */}
               <div className="stepper-grid-3col">
                 <div>
-                  <label className="input-label">{currT.categoryLabel}</label>
+                  <label className="input-label">{currT.categoryLabel} *</label>
                   <select
                     className="input-field"
                     value={formData.category}
-                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                    onChange={(e) => updateField('category', e.target.value)}
+                    style={errors.category ? { borderColor: '#ef4444' } : undefined}
                   >
                     <option value="">-- Select Category --</option>
                     <option value="SC">Scheduled Caste (SC)</option>
@@ -408,33 +510,38 @@ export default function StepperIntakeForm({ onSubmit, initialData = null, onPref
                     <option value="Minority">Notified Minority</option>
                     <option value="General">General / Other</option>
                   </select>
+                  {errors.category && <p style={{ fontSize: '0.72rem', color: '#f87171', marginTop: '4px' }}>{errors.category}</p>}
                 </div>
 
                 <div>
-                  <label className="input-label">{currT.genderLabel}</label>
+                  <label className="input-label">{currT.genderLabel} *</label>
                   <select
                     className="input-field"
                     value={formData.gender}
-                    onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
+                    onChange={(e) => updateField('gender', e.target.value)}
+                    style={errors.gender ? { borderColor: '#ef4444' } : undefined}
                   >
                     <option value="">-- Select Gender --</option>
                     <option value="male">Male (पुरुष)</option>
                     <option value="female">Female (महिला - Special 4% Interest)</option>
                     <option value="other">Other / Transgender</option>
                   </select>
+                  {errors.gender && <p style={{ fontSize: '0.72rem', color: '#f87171', marginTop: '4px' }}>{errors.gender}</p>}
                 </div>
 
                 <div>
-                  <label className="input-label">{currT.ageLabel}</label>
+                  <label className="input-label">{currT.ageLabel} *</label>
                   <input
                     type="number"
                     min="18"
-                    max="90"
+                    max="75"
                     placeholder={currT.agePlaceholder}
                     className="input-field"
                     value={formData.age}
-                    onChange={(e) => setFormData({ ...formData, age: e.target.value })}
+                    onChange={(e) => updateField('age', e.target.value)}
+                    style={errors.age ? { borderColor: '#ef4444' } : undefined}
                   />
+                  {errors.age && <p style={{ fontSize: '0.72rem', color: '#f87171', marginTop: '4px' }}>{errors.age}</p>}
                 </div>
               </div>
             </div>
@@ -454,11 +561,12 @@ export default function StepperIntakeForm({ onSubmit, initialData = null, onPref
 
               {/* Purpose of Loan */}
               <div>
-                <label className="input-label">{currT.purposeLabel}</label>
+                <label className="input-label">{currT.purposeLabel} *</label>
                 <select
                   className="input-field"
                   value={formData.loan_purpose}
-                  onChange={(e) => setFormData({ ...formData, loan_purpose: e.target.value })}
+                  onChange={(e) => updateField('loan_purpose', e.target.value)}
+                  style={errors.loan_purpose ? { borderColor: '#ef4444' } : undefined}
                 >
                   <option value="">-- Select Loan Purpose --</option>
                   <option value="Start or expand a business">Start or expand a business (नया व्यवसाय / विस्तार)</option>
@@ -467,15 +575,17 @@ export default function StepperIntakeForm({ onSubmit, initialData = null, onPref
                   <option value="Working capital">Working capital &amp; raw materials (कार्यशील पूंजी)</option>
                   <option value="Skill training & micro unit">Micro-Enterprise / Skill trade (सूक्ष्म उद्यम)</option>
                 </select>
+                {errors.loan_purpose && <p style={{ fontSize: '0.75rem', color: '#f87171', marginTop: '4px' }}>{errors.loan_purpose}</p>}
               </div>
 
               {/* Project Type / Industry Trade Sector */}
               <div>
-                <label className="input-label">{currT.projectTypeLabel}</label>
+                <label className="input-label">{currT.projectTypeLabel} *</label>
                 <select
                   className="input-field"
                   value={formData.project_type}
-                  onChange={(e) => setFormData({ ...formData, project_type: e.target.value })}
+                  onChange={(e) => updateField('project_type', e.target.value)}
+                  style={errors.project_type ? { borderColor: '#ef4444' } : undefined}
                 >
                   <option value="">-- Select Project Type / Trade Sector --</option>
                   <option value="Tailoring unit">Tailoring unit &amp; Boutique (सिलाई / बुटीक)</option>
@@ -487,20 +597,24 @@ export default function StepperIntakeForm({ onSubmit, initialData = null, onPref
                   <option value="Food processing unit">Food Processing &amp; Catering (खाद्य प्रसंस्करण)</option>
                   <option value="Green / Solar business">Green Business &amp; Solar (सौर ऊर्जा व हरित व्यवसाय)</option>
                 </select>
+                {errors.project_type && <p style={{ fontSize: '0.75rem', color: '#f87171', marginTop: '4px' }}>{errors.project_type}</p>}
               </div>
 
               {/* Estimated Budget / Unit Cost */}
               <div>
-                <label className="input-label">{currT.costLabel}</label>
+                <label className="input-label">{currT.costLabel} *</label>
                 <input
                   type="number"
+                  min="10000"
                   className="input-field"
                   placeholder={currT.costPlaceholder}
                   step="10000"
                   value={formData.estimated_cost}
-                  onChange={(e) => setFormData({ ...formData, estimated_cost: e.target.value })}
+                  onChange={(e) => updateField('estimated_cost', e.target.value)}
+                  style={errors.estimated_cost ? { borderColor: '#ef4444' } : undefined}
                   required
                 />
+                {errors.estimated_cost && <p style={{ fontSize: '0.75rem', color: '#f87171', marginTop: '4px' }}>{errors.estimated_cost}</p>}
                 <p style={{ fontSize: '0.75rem', color: 'var(--text-subtle)', marginTop: '4px' }}>
                   Micro finance up to ₹1.4 Lakh | Term loan up to ₹50 Lakh.
                 </p>
@@ -516,8 +630,12 @@ export default function StepperIntakeForm({ onSubmit, initialData = null, onPref
                   placeholder={currT.expPlaceholder}
                   className="input-field"
                   value={formData.business_experience_years}
-                  onChange={(e) => setFormData({ ...formData, business_experience_years: e.target.value })}
+                  onChange={(e) => updateField('business_experience_years', e.target.value)}
+                  style={errors.business_experience_years ? { borderColor: '#ef4444' } : undefined}
                 />
+                {errors.business_experience_years && (
+                  <p style={{ fontSize: '0.75rem', color: '#f87171', marginTop: '4px' }}>{errors.business_experience_years}</p>
+                )}
               </div>
 
               {/* Project Description & Trade Notes */}
@@ -548,11 +666,12 @@ export default function StepperIntakeForm({ onSubmit, initialData = null, onPref
 
               {/* State Selection */}
               <div>
-                <label className="input-label">{currT.stateLabel}</label>
+                <label className="input-label">{currT.stateLabel} *</label>
                 <select
                   className="input-field"
                   value={formData.state}
-                  onChange={(e) => setFormData({ ...formData, state: e.target.value })}
+                  onChange={(e) => updateField('state', e.target.value)}
+                  style={errors.state ? { borderColor: '#ef4444' } : undefined}
                 >
                   <option value="">-- Select State --</option>
                   <option value="Madhya Pradesh">Madhya Pradesh (मध्य प्रदेश)</option>
@@ -575,19 +694,22 @@ export default function StepperIntakeForm({ onSubmit, initialData = null, onPref
                   <option value="Chhattisgarh">Chhattisgarh (छत्तीसगढ़)</option>
                   <option value="Assam">Assam (असम)</option>
                 </select>
+                {errors.state && <p style={{ fontSize: '0.75rem', color: '#f87171', marginTop: '4px' }}>{errors.state}</p>}
               </div>
 
               {/* District Name */}
               <div>
-                <label className="input-label">{currT.districtLabel}</label>
+                <label className="input-label">{currT.districtLabel} *</label>
                 <input
                   type="text"
                   className="input-field"
                   placeholder={currT.districtPlaceholder}
                   value={formData.district}
-                  onChange={(e) => setFormData({ ...formData, district: e.target.value })}
+                  onChange={(e) => updateField('district', e.target.value)}
+                  style={errors.district ? { borderColor: '#ef4444' } : undefined}
                   required
                 />
+                {errors.district && <p style={{ fontSize: '0.75rem', color: '#f87171', marginTop: '4px' }}>{errors.district}</p>}
               </div>
 
               {/* Use My Current Location (GPS Geolocation Button) */}
@@ -613,20 +735,22 @@ export default function StepperIntakeForm({ onSubmit, initialData = null, onPref
                 )}
               </div>
 
-              {/* Preferred Multilingual Explanation Language */}
+              {/* Preferred Bilingual Explanation Language (English & Hindi only) */}
               <div>
                 <label className="input-label">{currT.preferredLangLabel}</label>
                 <select
                   className="input-field"
-                  value={formData.preferred_language}
-                  onChange={(e) => setFormData({ ...formData, preferred_language: e.target.value })}
+                  value={formData.preferred_language === 'Hindi' ? 'Hindi' : 'English'}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    updateField('preferred_language', val);
+                    const code = val === 'Hindi' ? 'hi' : 'en';
+                    setFormLang(code);
+                    if (onLangChange) onLangChange(code);
+                  }}
                 >
                   <option value="English">English</option>
                   <option value="Hindi">हिन्दी (Hindi)</option>
-                  <option value="Marathi">मराठी (Marathi)</option>
-                  <option value="Tamil">தமிழ் (Tamil)</option>
-                  <option value="Telugu">తెలుగు (Telugu)</option>
-                  <option value="Bengali">বাংলা (Bengali)</option>
                 </select>
               </div>
             </div>
